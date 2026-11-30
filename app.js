@@ -105,6 +105,7 @@ function buildNav(){if(SP.nav)return;const b=SP.bounds,cs=.2;const W=Math.ceil((
   SP.nav={g,W,H,cs,b};}
 function blockedAt(x,z){const N=SP&&SP.nav;const b=SP.bounds;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])return true;if(!N)return false;const i=Math.round((x-b[0])/N.cs),j=Math.round((z-b[2])/N.cs);return !!N.g[j*N.W+i];}
 function valid(x,z){return !blockedAt(x,z);}
+function nearFree(x,z){const st=.2;for(let r=st;r<=2.4;r+=st){const n=Math.max(8,Math.round(r*2*Math.PI/st));let best=null;for(let k=0;k<n;k++){const a=k/n*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!blockedAt(px,pz)){const dm=Math.hypot(px-me.root.position.x,pz-me.root.position.z);if(!best||dm<best.d)best={x:px,z:pz,d:dm};}}if(best)return best;}return null;}
 function validMove(px,pz,nx,nz){const b=SP.bounds;if(nx<b[0]||nx>b[1]||nz<b[2]||nz>b[3])return false;if(!blockedAt(nx,nz))return true;return blockedAt(px,pz);}
 function losClear(ax,az,bx,bz){const d=Math.hypot(bx-ax,bz-az),n=Math.ceil(d/.08);for(let k=1;k<=n;k++){const t=k/n;if(blockedAt(ax+(bx-ax)*t,az+(bz-az)*t))return false;}return true;}
 function navPath(sx,sz,tx,tz,forceNear){const N=SP&&SP.nav;if(!N)return [{x:tx,z:tz}];const {g,W,H,cs,b}=N;const ci=x=>Math.max(0,Math.min(W-1,Math.round((x-b[0])/cs))),cj=z=>Math.max(0,Math.min(H-1,Math.round((z-b[2])/cs)));
@@ -128,14 +129,15 @@ function navPath(sx,sz,tx,tz,forceNear){const N=SP&&SP.nav;if(!N)return [{x:tx,z
   const out=[];let a={x:sx,z:sz};if(pre.length)a=pre[0];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!losClear(a.x,a.z,pts[j].x,pts[j].z))j--;out.push(pts[j]);a=pts[j];i=j;}if(!out.length)out.push(pts[pts.length-1]);
   return pre.concat(out);}
 let STEER=null;
-const km={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+const km={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'rq',KeyE:'re',Comma:'rq',Period:'re'};
 addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(km[e.code]){keys[km[e.code]]=1;path=[];poseUntil=0;e.preventDefault();}});
 addEventListener('keyup',e=>{if(km[e.code])keys[km[e.code]]=0;});
 const ptrs=new Map();let pinch0=0,dist0=0,down=null;
 function steerAt(cx,cy){const r=canvas.getBoundingClientRect();ndc.set((cx-r.left)/r.width*2-1,-(cy-r.top)/r.height*2+1);ray.setFromCamera(ndc,camera);if(!ray.ray.intersectPlane(gplane,hitP))return;const b=SP.bounds;STEER={x:Math.max(b[0],Math.min(b[1],hitP.x)),z:Math.max(b[2],Math.min(b[3],hitP.z))};path=[];autoSit=-1;poseUntil=0;tapRing.position.set(STEER.x,.05,STEER.z);tapT=.6;}
-canvas.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){down={x:e.clientX,y:e.clientY,t:performance.now()};const dd=down;dd.hold=setTimeout(()=>{if(down===dd&&!dd.drag&&ptrs.size===1){dd.walk=true;steerAt(dd.x,dd.y);}},300);}else{STEER=null;}if(ptrs.size===2){const a=[...ptrs.values()];pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);dist0=camDist;down=null;}});
-canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const pv=ptrs.get(e.pointerId);if(ptrs.size===1&&down&&down.walk){steerAt(e.clientX,e.clientY);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});return;}if(ptrs.size===1&&down){const tx=e.clientX-down.x,ty=e.clientY-down.y;if(down.drag||tx*tx+ty*ty>196){down.drag=true;camYaw-=(e.clientX-pv.x)*.007;pitch=Math.max(.08,Math.min(1.25,pitch+(e.clientY-pv.y)*.004));poseUntil=0;}}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];camDist=clampD(dist0*pinch0/Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y));}});
-canvas.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;if(down)clearTimeout(down.hold);if(down&&down.walk){STEER=null;down=null;return;}if(down&&ptrs.size===0&&!down.drag){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(dx*dx+dy*dy<144&&performance.now()-down.t<450)onTap(e.clientX,e.clientY);}if(!ptrs.size)down=null;});
+canvas.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===1){down={x:e.clientX,y:e.clientY,t:performance.now(),mouse:e.pointerType==='mouse'};const dd=down;if(!dd.mouse)dd.hold=setTimeout(()=>{if(down===dd&&!dd.drag&&ptrs.size===1){dd.walk=true;steerAt(dd.x,dd.y);}},450);}else{STEER=null;}if(ptrs.size===2){const a=[...ptrs.values()];pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);dist0=camDist;window.__tw0=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x);window.__ty0=camYaw;if(down)clearTimeout(down.hold);down=null;}});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+canvas.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const pv=ptrs.get(e.pointerId);if(ptrs.size===1&&down&&down.walk){steerAt(e.clientX,e.clientY);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});return;}if(ptrs.size===1&&down){const tx=e.clientX-down.x,ty=e.clientY-down.y;if(down.drag||tx*tx+ty*ty>(down.mouse?16:64)){if(!down.drag)clearTimeout(down.hold);down.drag=true;camManual=performance.now();camYaw-=(e.clientX-pv.x)*(down.mouse?.009:.011);pitch=Math.max(.08,Math.min(1.25,pitch+(e.clientY-pv.y)*.004));poseUntil=0;}}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2&&pinch0){const a=[...ptrs.values()];camDist=clampD(dist0*pinch0/Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y));if(window.__tw0!=null){let da=Math.atan2(a[1].y-a[0].y,a[1].x-a[0].x)-window.__tw0;da=Math.atan2(Math.sin(da),Math.cos(da));camYaw=window.__ty0-da;poseUntil=0;camManual=performance.now();}}});
+canvas.addEventListener('pointerup',e=>{ptrs.delete(e.pointerId);if(ptrs.size<2){pinch0=0;window.__tw0=null;}if(down)clearTimeout(down.hold);if(down&&down.walk){STEER=null;down=null;return;}if(down&&ptrs.size===0&&!down.drag){const dx=e.clientX-down.x,dy=e.clientY-down.y;if(dx*dx+dy*dy<144&&performance.now()-down.t<450)onTap(e.clientX,e.clientY);}if(!ptrs.size)down=null;});
 canvas.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(down)clearTimeout(down.hold);down=null;STEER=null;});
 canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clampD(camDist+e.deltaY*.01);},{passive:false});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),gplane=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
@@ -144,7 +146,7 @@ function onTap(cx,cy){poseUntil=0;const r=canvas.getBoundingClientRect();ndc.set
   if(ST.sitting>=0){standUp();if(ST.sitting>=0)return;}
   let tx=hitP.x,tz=hitP.z;try{const hs=ray.intersectObject(SP.G,true).filter(h=>h.object.isMesh&&h.object.visible);if(hs.length&&hs[0].point.y>.03&&hs[0].distance<ray.ray.origin.distanceTo(hitP)+.01){tx=hs[0].point.x;tz=hs[0].point.z;}}catch(e){}
   autoSit=-1;let bd=.85;SP.seats.forEach((s,i)=>{const d=Math.hypot(s.x-tx,s.z-tz);if(d<bd&&!seatTaken(i)){bd=d;autoSit=i;}});if(autoSit>=0){tx=SP.seats[autoSit].x;tz=SP.seats[autoSit].z;}
-  const b=SP.bounds;tx=Math.max(b[0],Math.min(b[1],tx));tz=Math.max(b[2],Math.min(b[3],tz));const P=me.root.position;let pp=navPath(P.x,P.z,tx,tz);if(!pp.length){if(autoSit>=0){pp=navPath(P.x,P.z,tx,tz,true);if(!pp.length)pp=[{x:tx,z:tz}];}else{toast('그쪽으로는 갈 수 없어요');return;}}
+  const b=SP.bounds;tx=Math.max(b[0],Math.min(b[1],tx));tz=Math.max(b[2],Math.min(b[3],tz));if(autoSit<0&&blockedAt(tx,tz)){const f=nearFree(tx,tz);if(f){tx=f.x;tz=f.z;}}const P=me.root.position;let pp=navPath(P.x,P.z,tx,tz);if(!pp.length){if(autoSit>=0){pp=navPath(P.x,P.z,tx,tz,true);if(!pp.length)pp=[{x:tx,z:tz}];}else{toast('그쪽으로는 갈 수 없어요');return;}}
   path=pp;const L=path[path.length-1];tapRing.position.set(L.x,.05,L.z);tapT=1;}
 
 /* ---------- seats & timer ---------- */
@@ -344,11 +346,11 @@ $('#tmBook').addEventListener('change',()=>{
 });
 
 /* ---------- camera ---------- */
-let camDist=8,pitch=.42,camYaw=0,yawCur=0,poseUntil=0;const clampD=d=>Math.max(2.5,Math.min(ST.space==='campus'?24:16,d));const camT=new THREE.Vector3(),want=new THREE.Vector3(),lookW=new THREE.Vector3();
+let camDist=8,pitch=.42,camYaw=0,yawCur=0,poseUntil=0;let CAMFOLLOW=LS.get('camFollow',true)!==false,camManual=0;const clampD=d=>Math.max(2.5,Math.min(ST.space==='campus'?24:16,d));const camT=new THREE.Vector3(),want=new THREE.Vector3(),lookW=new THREE.Vector3();
 function hold(id,fn){const b=$(id);let iv=null;const st=e=>{e.preventDefault();fn();iv=setInterval(fn,60);};const sp=()=>{clearInterval(iv);iv=null;};b.addEventListener('pointerdown',st);b.addEventListener('pointerup',sp);b.addEventListener('pointerleave',sp);b.addEventListener('pointercancel',sp);}
 hold('#zin',()=>camDist=clampD(camDist-.35));hold('#zout',()=>camDist=clampD(camDist+.35));hold('#pup',()=>pitch=Math.min(1.25,pitch+.04));hold('#pdn',()=>pitch=Math.max(.08,pitch-.04));
 $('#recenter').addEventListener('click',()=>{camDist=8;pitch=.42;camYaw=0;});
-hold('#rotL',()=>{camYaw+=.08;poseUntil=0;});hold('#rotR',()=>{camYaw-=.08;poseUntil=0;});$('#lookFace').addEventListener('click',()=>{closeSheets();showFace(6000);});
+hold('#rotL',()=>{camYaw+=.08;poseUntil=0;camManual=performance.now();});hold('#rotR',()=>{camYaw-=.08;poseUntil=0;camManual=performance.now();});$('#lookFace').addEventListener('click',()=>{closeSheets();showFace(6000);});
 function showFace(ms){path=[];poseUntil=performance.now()+(ms||4200);}
 function updateCam(dt,snap){const p=me.root.position;const pose=performance.now()<poseUntil;let yaw=camYaw,d=ST.space==='campus'?camDist:Math.min(camDist,10),pt=pitch,ly=1.1,ahead=1.4;
   const seatedV=ST.sitting>=0&&document.body.classList.contains('seated');
@@ -747,7 +749,8 @@ let cloudPending=null;enterSpace('campus',null,true);focusRestoreScene();finishF
 
 const clock=new THREE.Clock();let walkPh=0,speedNow=0,lastSec=0;let SPEED=4.4;
 function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
-  let vx=keys.right-keys.left,vz=keys.down-keys.up;
+  let vx=0,vz=0;{const kx=(keys.right||0)-(keys.left||0),kz=(keys.down||0)-(keys.up||0);if(kx||kz){const c=Math.cos(yawCur),sn=Math.sin(yawCur);vx=kx*c+kz*sn;vz=-kx*sn+kz*c;}}const byKey=!!(vx||vz);
+  const rq=(keys.rq||0)-(keys.re||0);if(rq){camYaw+=rq*dt*2.2;poseUntil=0;camManual=performance.now();}
   if((vx||vz)&&ST.sitting>=0){standUp();vx=vz=0;}
   if(!vx&&!vz&&STEER){if(ST.sitting>=0)standUp();if(ST.sitting<0){const dx=STEER.x-me.root.position.x,dz=STEER.z-me.root.position.z,d=Math.hypot(dx,dz);if(d>.35){vx=dx/d;vz=dz/d;}}}
   if(!vx&&!vz&&path.length&&ST.sitting<0){const w=path[0],dx=w.x-me.root.position.x,dz=w.z-me.root.position.z,d=Math.hypot(dx,dz);if(d<.2){path.shift();if(!path.length&&autoSit>=0){sitDown(autoSit);autoSit=-1;}}else{vx=dx/d;vz=dz/d;}}
@@ -755,6 +758,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
   if(len>.001&&ST.sitting<0){vx/=len;vz/=len;const nx=P.x+vx*SPEED*dt,nz=P.z+vz*SPEED*dt;let moved=true;
     if(validMove(P.x,P.z,nx,nz)){P.x=nx;P.z=nz;}else if(validMove(P.x,P.z,nx,P.z))P.x=nx;else if(validMove(P.x,P.z,P.x,nz))P.z=nz;else{moved=false;if(path.length){path=[];if(autoSit>=0&&Math.hypot(SP.seats[autoSit].x-P.x,SP.seats[autoSit].z-P.z)<1.6){sitDown(autoSit);}autoSit=-1;}}
     const ang=Math.atan2(-vx,-vz);let da=ang-me.root.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));me.root.rotation.y+=da*Math.min(1,dt*12);pushPresence();
+    if(moved&&!byKey&&CAMFOLLOW&&!(down&&down.drag)&&!ptrs.size&&performance.now()-camManual>3000){let dc=me.root.rotation.y-camYaw;dc=Math.atan2(Math.sin(dc),Math.cos(dc));camYaw+=dc*Math.min(1,dt*1.6);}
     doorCool-=dt;if(doorCool<=0)for(const d of SP.doors){if(Math.hypot(d.x-P.x,d.z-P.z)<(ST.space==='campus'?1.1:.8)){if(d.to==='campus')enterSpace('campus',DOORS[ST.space].back);else enterSpace(d.to);doorCool=9;break;}}}
   else{doorCool-=dt;if(performance.now()<poseUntil&&ST.sitting<0){let da=yawCur+PI-me.root.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));me.root.rotation.y+=da*Math.min(1,dt*6);}}
   speedNow+=((len>.001&&ST.sitting<0?1:0)-speedNow)*Math.min(1,dt*10);walkPh+=dt*12*speedNow;animateAvatar(me,walkPh,speedNow,t,ST.sitting>=0);emoteTick(me,dt);emoteFxTick(dt);const nowP=performance.now();faceTick(me,nowP,emoteFace(me)||(ST.fx==='base'&&TM.run?'focus':ST.fx));if(myPet){petFollow(myPet,ST.sitting>=0?petAnchor(me.root):me.root,dt,t,SP.bounds);faceTick(myPet,nowP,'base');}
@@ -837,10 +841,12 @@ $('#shotShare').addEventListener('click',async()=>{if(!shotBlob)return;const f=n
 $('#shotDl').addEventListener('click',()=>{if(!shotUrl)return;const a=document.createElement('a');a.href=shotUrl;a.download=shotName();document.body.appendChild(a);a.click();a.remove();});
 
 /* 🔍 화면 확대·축소 버튼 (앉아서 집중할 때도, 친구들과 사진 찍을 때도) */
-(function(){const z=document.createElement('div');z.id='zoomCtl';z.innerHTML='<button id="zcIn" class="paper" aria-label="확대">＋</button><button id="zcOut" class="paper" aria-label="축소">－</button><button id="zcUp" class="paper" aria-label="위에서 보기">⤒</button><button id="zcDn" class="paper" aria-label="옆에서 보기">⤓</button>';
+(function(){const z=document.createElement('div');z.id='zoomCtl';z.innerHTML='<button id="zcIn" class="paper" aria-label="확대">＋</button><button id="zcOut" class="paper" aria-label="축소">－</button><button id="zcUp" class="paper" aria-label="위에서 보기">⤒</button><button id="zcDn" class="paper" aria-label="옆에서 보기">⤓</button><button id="zcRL" class="paper" aria-label="왼쪽으로 돌리기">⟲</button><button id="zcRR" class="paper" aria-label="오른쪽으로 돌리기">⟳</button><button id="zcFol" class="paper" aria-label="카메라 따라가기"></button>';
   const hud=document.getElementById('shotBtn');(hud&&hud.parentNode||document.body).appendChild(z);
   const st=document.createElement('style');st.textContent='#zoomCtl{position:absolute;right:72px;bottom:calc(14px + env(safe-area-inset-bottom) + var(--mmLift,0px));display:grid;grid-template-columns:40px 40px;gap:6px;pointer-events:auto;z-index:2;transition:bottom .3s}#zoomCtl button{width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:800;display:grid;place-items:center;border:0;cursor:pointer;color:var(--ink);padding:0}@media (max-width:420px){#zoomCtl{right:62px;grid-template-columns:36px 36px;gap:5px}#zoomCtl button{width:36px;height:36px;font-size:18px}}body.kbOpen #zoomCtl{display:none}';document.head.appendChild(st);
-  hold('#zcIn',()=>camDist=clampD(camDist-.3));hold('#zcOut',()=>camDist=clampD(camDist+.3));hold('#zcUp',()=>pitch=Math.min(1.25,pitch+.035));hold('#zcDn',()=>pitch=Math.max(.02,pitch-.035));})();
+  hold('#zcIn',()=>camDist=clampD(camDist-.3));hold('#zcOut',()=>camDist=clampD(camDist+.3));hold('#zcUp',()=>pitch=Math.min(1.25,pitch+.035));hold('#zcDn',()=>pitch=Math.max(.02,pitch-.035));hold('#zcRL',()=>{camYaw+=.07;poseUntil=0;camManual=performance.now();});hold('#zcRR',()=>{camYaw-=.07;poseUntil=0;camManual=performance.now();});
+  const fb=document.getElementById('zcFol');const fl=()=>{fb.textContent=CAMFOLLOW?'🎥 따라가기 켬':'🎥 따라가기 끔';fb.classList.toggle('on',CAMFOLLOW);};fl();fb.addEventListener('click',()=>{CAMFOLLOW=!CAMFOLLOW;LS.set('camFollow',CAMFOLLOW);fl();toast(CAMFOLLOW?'🎥 걸어갈 때 화면이 내 캐릭터 뒤를 따라가요':'🎥 화면 방향을 그대로 둬요');});
+  const s2=document.createElement('style');s2.textContent='#zoomCtl #zcFol{grid-column:1/3;width:auto!important;height:28px!important;border-radius:14px!important;font-size:11px!important;font-weight:700;padding:0 6px!important;white-space:nowrap}#zoomCtl #zcFol.on{background:#e8884a;color:#fff}#zoomCtl #zcRL,#zoomCtl #zcRR{font-size:22px}';document.head.appendChild(s2);})();
 
 /* 👑 방장: 선생님(관리자) 코드로 들어온 사람. 서버에 저장된 코드가 진짜 선생님 코드인지 해시로 확인해요 */
 var HOST_H='f91bfed0a0f16dfb501cd4f62f8ff5da73f4fb3ff3d265637f97e843dd2288a3';var HOSTC=HOSTC||{};
@@ -874,3 +880,14 @@ window.isHostId=isHostId;
 
 /* 채팅 입력 중엔 대화 내용을 입력창 바로 위로 */
 (function(){const i=document.getElementById('chatIn');if(!i)return;i.addEventListener('focus',()=>{document.body.classList.add('chatF');try{renderChat();const l=document.getElementById('chatLog');if(l)l.scrollTop=l.scrollHeight;}catch(e){}});i.addEventListener('blur',()=>setTimeout(()=>document.body.classList.remove('chatF'),150));})();
+
+/* ⚡ 버벅임 줄이기: 화면이 느리면 그림 해상도를 저절로 낮춰요 */
+(function(){const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const MAX=Math.min(window.devicePixelRatio||1,mob?1.75:2),MIN=mob?0.85:1;let pr=+LS.get('gfxPR',0)||Math.min(MAX,mob?1.5:MAX);pr=Math.max(MIN,Math.min(MAX,pr));
+  const apply=()=>{renderer.setPixelRatio(pr);try{resize();}catch(e){}};apply();
+  let last=performance.now(),acc=0,n=0,good=0,cool=0;
+  (function tick(){requestAnimationFrame(tick);const t=performance.now(),dt=t-last;last=t;if(document.hidden||dt>250)return;acc+=dt;n++;
+    if(acc<2000)return;const avg=acc/n;acc=0;n=0;if(cool>0){cool--;return;}
+    if(avg>26&&pr>MIN){pr=Math.max(MIN,+(pr-.25).toFixed(2));apply();LS.set('gfxPR',pr);good=0;cool=1;}
+    else if(avg<16.5){if(++good>=4&&pr<MAX){pr=Math.min(MAX,+(pr+.25).toFixed(2));apply();LS.set('gfxPR',pr);good=0;cool=1;}}else good=0;})();
+  window.__gfx=()=>({pr,MAX,MIN});})();
