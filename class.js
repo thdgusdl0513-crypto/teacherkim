@@ -41,7 +41,7 @@ function teacherGroups(){const rows=classStats().filter(r=>!r.me);const G={};
     const st=Math.max(0,Object.keys(days).length-W.length),sd=Object.values(per).filter(v=>v>=3600).length;
     const sum=f=>L.reduce((a,r)=>a+f(r),0);
     return {key:(L[0].nick||'').trim(),nick:L[0].nick,ids,n:L.length,today:!!days[tk],memo:(days[tk]&&days[tk].m)||'',
-      mDays:Object.keys(days).filter(k=>k.startsWith(tk.slice(0,8))).length,wMin:sum(r=>r.wMin),mMin:sum(r=>r.mMin),tMin:sum(r=>r.tMin),aMin:sum(r=>r.aMin),per,live:(()=>{let m=0;try{Object.values(REMOTES).forEach(r=>{if(r&&r.pr&&S.has(r.by)&&r.pr.rd>0)m=Math.max(m,Math.round((Date.now()-r.pr.rd)/60000));});}catch(e){}return m;})(),books:sum(r=>r.books),last:Math.max(0,...L.map(r=>r.last)),
+      mDays:Object.keys(days).filter(k=>k.startsWith(tk.slice(0,8))).length,wMin:sum(r=>r.wMin),mMin:sum(r=>r.mMin),tMin:sum(r=>r.tMin),aMin:sum(r=>r.aMin),per,live:(()=>{let m=0;try{Object.values(REMOTES).forEach(r=>{if(r&&r.pr&&S.has(r.by)&&r.pr.rd>0)m=Math.max(m,Math.round((Date.now()-r.pr.rd)/60000));});ids.forEach(id=>{const f=MEMBERS[id]&&MEMBERS[id].focusTimer;if(f&&f.state==='active'&&f.run&&f.startTime&&!f.done){const el=(+f.acc||0)+Date.now()-f.startTime;if(!f.targetDuration||el<=f.targetDuration+300000)m=Math.max(m,Math.round(el/60000));}});}catch(e){}return m;})(),books:sum(r=>r.books),last:Math.max(0,...L.map(r=>r.last)),
       W,snack:snackCalc(per,W,snackGiven(ids))};});}
 function renderTeacher(keepForm){const el=$('#tBody');if(!el)return;if(!ADMIN_ON){el.innerHTML='<div class="empty">선생님 암호로 들어오면 볼 수 있어요.</div>';return;}
   const hid=LS.get('tHidden',{});let all=teacherGroups();const vis=all.filter(g=>!hid[g.key]);

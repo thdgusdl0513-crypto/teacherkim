@@ -400,8 +400,9 @@ async function initCloud(){const C=window.claude;if(!C||!C.use){updateConn();ret
   USER=user;if(user){try{MYID=(await user.id())||'me';}catch(e){}try{const c=await user.can('data.write');CANWRITE=c!==false;}catch(e){}}
   if(db&&MYID!=='me'){DB=db;MODE='shared';['board','logs','books','playlist','quotes','gallery','warns'].forEach(sub);subMembers();subStamps();subLikes();void focusFlushLogs();}
   if(room){ROOM=room;setupRoom();}updateConn();}
+let RAWLOGS=null;setInterval(()=>{if(!RAWLOGS)return;const n=RAWLOGS.filter(l=>!(+l.ts>Date.now()+30000));if(n.length!==(DATA.logs||[]).length){DATA.logs=n;onData('logs');}},30000);
 function sub(col){let timer=setTimeout(()=>{CONN.slow=true;updateConn();},10000);
-  DB.collection(col).orderBy('ts','desc').limit(LIM[col]).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);CONN.slow=false;updateConn();}DATA[col]=s.docs.map(d=>Object.assign({id:d.id},d.data()));onData(col);},e=>{clearTimeout(timer);CONN.err=e.code;updateConn();});}
+  DB.collection(col).orderBy('ts','desc').limit(LIM[col]).onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);CONN.slow=false;updateConn();}const rows=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(col==='logs'){RAWLOGS=rows;DATA.logs=rows.filter(l=>!(+l.ts>Date.now()+30000));}else DATA[col]=rows;onData(col);},e=>{clearTimeout(timer);CONN.err=e.code;updateConn();});}
 async function addDoc(col,obj){if(col!=='logs'&&col!=='warns'&&!ADMIN_ON){const txt=Object.values(obj||{}).filter(v=>typeof v==='string').join(' ');if(badBlock(txt))return false;}obj=Object.assign({},obj,{by:MYID,ts:Date.now()});
   if(DB&&CANWRITE){try{await DB.collection(col).add(obj);return true;}catch(e){if(e.code==='invalid_argument'){CANWRITE=false;updateConn();toast('이 계정은 읽기만 할 수 있어요<small>만든 사람에게 편집 권한을 받아야 기록할 수 있어요</small>');}else if(e.code==='quota_exceeded')toast('저장 공간이 가득 찼어요<small>오래된 기록을 지워 주세요</small>');else toast('저장하지 못했어요<small>잠시 뒤 다시 시도해 주세요</small>');return false;}}
   if(DB&&!CANWRITE){toast('읽기 전용이라 저장할 수 없어요');return false;}
@@ -770,7 +771,7 @@ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta()
     if(d>6){R0.position.set(tx,ty,tz);}else{R0.position.x+=dx*Math.min(1,dt*8);R0.position.z+=dz*Math.min(1,dt*8);R0.position.y+=(ty-R0.position.y)*Math.min(1,dt*8);}
     let tr=sit?sit.ry:+pr.ry||0;let da=tr-R0.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));R0.rotation.y+=da*Math.min(1,dt*10);
     r.amt+=((d>.05&&!sit?1:0)-r.amt)*Math.min(1,dt*8);r.ph+=dt*12*r.amt;animateAvatar(r.A,r.ph,r.amt,t,!!sit);emoteTick(r.A,dt);const fx=FACES.some(f=>f[0]===pr.fx)?pr.fx:'base';faceTick(r.A,nowP,emoteFace(r.A)||(fx==='base'&&pr.rd?'focus':fx));if(r.A.book)r.A.book.visible=!!sit&&((!!ROOMS[pr.sp]&&ROOMS[pr.sp].study)||!!pr.rd);r.A.reading=!!pr.rd&&!!sit;
-    const lab=focusSub(r.by,pr.rd?Math.max(0,Math.floor((Date.now()-pr.rd)/60000)):-1);const nm=(isHostId(r.by)?'👑 ':'')+nameOf(r.by,typeof pr.nk==='string'?pr.nk.slice(0,12):'');if(r.lastLabel!==nm+lab){r.L.set(nm,lab);r.lastLabel=nm+lab;}
+    const lab=focusSub(r.by,pr.rd?Math.max(0,Math.floor((Date.now()-pr.rd)/60000)):-1)+(r.away?' · 📱 밖에서 집중':'');const nm=(isHostId(r.by)?'👑 ':'')+nameOf(r.by,typeof pr.nk==='string'?pr.nk.slice(0,12):'');if(r.lastLabel!==nm+lab){r.L.set(nm,lab);r.lastLabel=nm+lab;}
     if(r.pet){petFollow(r.pet,(r.pr&&r.pr.st>=0)?petAnchor(R0):R0,dt,t,SP.bounds);faceTick(r.pet,nowP,'base');}
     r.L.sprite.position.set(R0.position.x,R0.position.y+avatarLabelY(r.A),R0.position.z);{if(pr.bk&&!r.bike&&typeof bikeMesh==='function'){r.bike=bikeMesh(0xd8504a);r.A.root.add(r.bike);}if(r.bike)r.bike.visible=!!pr.bk;if(!r.C){r.C=makeGlassClock();scene.add(r.C.sprite);}const run=!!pr.rd;r.C.sprite.visible=run;if(run){const e=Date.now()-pr.rd;r.C.set(fmtClock(e),`오늘 ${todayTot(r.by,Math.floor(e/60000))}분`,pr.cc);r.C.sprite.position.set(R0.position.x,R0.position.y+avatarLabelY(r.A)+.78,R0.position.z);}r.B.sprite.position.set(R0.position.x,R0.position.y+avatarLabelY(r.A)+(run?1.6:.68),R0.position.z);}if(r.B.sprite.visible&&performance.now()>r.B.until)r.B.sprite.visible=false;});
   SP.tick.forEach(f=>f(t,dt));
@@ -845,8 +846,8 @@ $('#shotDl').addEventListener('click',()=>{if(!shotUrl)return;const a=document.c
   const hud=document.getElementById('shotBtn');(hud&&hud.parentNode||document.body).appendChild(z);
   const st=document.createElement('style');st.textContent='#zoomCtl{position:absolute;right:72px;bottom:calc(14px + env(safe-area-inset-bottom) + var(--mmLift,0px));display:grid;grid-template-columns:40px 40px;gap:6px;pointer-events:auto;z-index:2;transition:bottom .3s}#zoomCtl button{width:40px;height:40px;border-radius:50%;font-size:20px;font-weight:800;display:grid;place-items:center;border:0;cursor:pointer;color:var(--ink);padding:0}@media (max-width:420px){#zoomCtl{right:62px;grid-template-columns:36px 36px;gap:5px}#zoomCtl button{width:36px;height:36px;font-size:18px}}body.kbOpen #zoomCtl{display:none}';document.head.appendChild(st);
   hold('#zcIn',()=>camDist=clampD(camDist-.3));hold('#zcOut',()=>camDist=clampD(camDist+.3));hold('#zcUp',()=>pitch=Math.min(1.25,pitch+.035));hold('#zcDn',()=>pitch=Math.max(.02,pitch-.035));hold('#zcRL',()=>{camYaw+=.07;poseUntil=0;camManual=performance.now();});hold('#zcRR',()=>{camYaw-=.07;poseUntil=0;camManual=performance.now();});
-  const fb=document.getElementById('zcFol');const fl=()=>{fb.textContent=CAMFOLLOW?'🎥 따라가기 켬':'🎥 따라가기 끔';fb.classList.toggle('on',CAMFOLLOW);};fl();fb.addEventListener('click',()=>{CAMFOLLOW=!CAMFOLLOW;LS.set('camFollow',CAMFOLLOW);fl();toast(CAMFOLLOW?'🎥 걸어갈 때 화면이 내 캐릭터 뒤를 따라가요':'🎥 화면 방향을 그대로 둬요');});
-  const s2=document.createElement('style');s2.textContent='#zoomCtl #zcFol{grid-column:1/3;width:auto!important;height:28px!important;border-radius:14px!important;font-size:11px!important;font-weight:700;padding:0 6px!important;white-space:nowrap}#zoomCtl #zcFol.on{background:#e8884a;color:#fff}#zoomCtl #zcRL,#zoomCtl #zcRR{font-size:22px}';document.head.appendChild(s2);})();
+  const fb=document.getElementById('zcFol');const fl=()=>{fb.textContent='🎥';fb.title=CAMFOLLOW?'카메라 따라가기 켬':'카메라 따라가기 끔';fb.classList.toggle('on',CAMFOLLOW);};fl();fb.addEventListener('click',()=>{CAMFOLLOW=!CAMFOLLOW;LS.set('camFollow',CAMFOLLOW);fl();toast(CAMFOLLOW?'🎥 걸어갈 때 화면이 내 캐릭터 뒤를 따라가요':'🎥 화면 방향을 그대로 둬요');});
+  const s2=document.createElement('style');s2.textContent='#zoomCtl{right:14px!important;bottom:calc(150px + env(safe-area-inset-bottom) + var(--mmLift,0px))!important;grid-template-columns:40px!important;gap:6px!important}#zoomCtl #zcFol{font-size:17px!important}#zoomCtl #zcFol.on{background:#e8884a;color:#fff}#zoomCtl #zcRL,#zoomCtl #zcRR{font-size:22px}@media (max-width:420px){#zoomCtl{grid-template-columns:36px!important;gap:5px!important;bottom:calc(140px + env(safe-area-inset-bottom) + var(--mmLift,0px))!important}}@media (max-height:640px){#zoomCtl{grid-template-columns:36px 36px!important}}';document.head.appendChild(s2);})();
 
 /* 👑 방장: 선생님(관리자) 코드로 들어온 사람. 서버에 저장된 코드가 진짜 선생님 코드인지 해시로 확인해요 */
 var HOST_H='f91bfed0a0f16dfb501cd4f62f8ff5da73f4fb3ff3d265637f97e843dd2288a3';var HOSTC=HOSTC||{};
@@ -891,3 +892,23 @@ window.isHostId=isHostId;
     if(avg>26&&pr>MIN){pr=Math.max(MIN,+(pr-.25).toFixed(2));apply();LS.set('gfxPR',pr);good=0;cool=1;}
     else if(avg<16.5){if(++good>=4&&pr<MAX){pr=Math.min(MAX,+(pr+.25).toFixed(2));apply();LS.set('gfxPR',pr);good=0;cool=1;}}else good=0;})();
   window.__gfx=()=>({pr,MAX,MIN});})();
+
+/* 📱 학당을 나가도 집중은 계속: 예정 기록 남기기 + 친구 화면에 내 캐릭터 그대로 */
+async function focusPlanWrite(){try{if(!DB||MYID==='me'||!CANWRITE||!TM.sessionId||!TM.run||TM.recorded)return;
+  const tgt=TM.targetDuration||TM.mode*60000;const el=elapsed();let sec,ts;
+  if(tgt>0){sec=Math.round(tgt/1000);ts=Date.now()+Math.max(0,tgt-el);}else{if(el<60000)return;sec=Math.round(el/1000);ts=Date.now();}
+  await DB.collection('logs').doc(TM.sessionId).set({by:MYID,ts,sp:TM.sp||ST.space,sec,book:TM.book||'',focusId:TM.sessionId,plan:1});LS.set('focusPlanId',TM.sessionId);}catch(e){}}
+function focusPlanCheck(){const id=LS.get('focusPlanId','');if(!id)return;if(TM.recorded&&TM.sessionId===id){LS.set('focusPlanId','');return;}
+  if(TM.sessionId!==id||!TM.run){LS.set('focusPlanId','');if(DB&&!(TM.recorded&&TM.sessionId===id)){try{DB.doc('logs/'+id).delete();}catch(e){}}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)void focusPlanWrite();});
+window.addEventListener('pagehide',()=>{void focusPlanWrite();});
+{const _fp=focusPersist;focusPersist=function(c){_fp.apply(this,arguments);try{focusPlanCheck();}catch(e){}};}
+/* 나간 친구도 공부 자리에 그대로 보이게 */
+function syncAwayGhosts(){if(!DB||MODE!=='shared')return;const now=Date.now();const online=new Set((PEERS||[]).map(p=>p.by));const want={};
+  Object.entries(MEMBERS||{}).forEach(([id,m])=>{if(!m||id===MYID||online.has(id))return;if(ST.nick&&m.nick===ST.nick)return;const f=m.focusTimer;if(!f||f.state!=='active'||!f.run||!f.startTime||f.done)return;
+    const el=(+f.acc||0)+(now-(+f.startTime));const tgt=+f.targetDuration||0;if(tgt&&el>tgt+5*60000)return;if(!tgt&&el>6*3600000)return;if(now-(+f.updatedAt||0)>14*3600000)return;
+    if(!f.sp||!ROOMS[f.sp])return;const seat=Number.isInteger(+f.seat)?+f.seat:-1;
+    want['away:'+id]={peer:'away:'+id,by:id,presence:{sp:f.sp,x:0,z:0,ry:0,av:m.av||'girl',st:seat,rd:(+f.startTime)-(+f.acc||0),bk:String(f.book||'').slice(0,24),pt:m.pet||'none',lk:typeof m.look==='string'?m.look:'',nk:String(m.nick||'').slice(0,12),fx:'base',em:'',cl:'',cc:0,bk2:0}};});
+  Object.keys(REMOTES).forEach(k=>{if(k.startsWith('away:')&&!want[k])dropRemote(k);});
+  Object.values(want).forEach(p=>{const seat=p.presence.st;if(seat<0||Object.values(REMOTES).some(r=>!r.away&&r.pr&&r.pr.sp===p.presence.sp&&r.pr.st===seat)){if(REMOTES[p.peer])dropRemote(p.peer);return;}upsertRemote(p);const r=REMOTES[p.peer];if(r)r.away=true;});}
+setInterval(syncAwayGhosts,4000);setTimeout(syncAwayGhosts,2500);
