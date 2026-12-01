@@ -1,4 +1,4 @@
-/* 송현학당: supplied 6 companion PNGs + state-driven CSS motion.
+/* 청도학당: supplied 6 companion PNGs + state-driven CSS motion.
  * Independent from main AVATARS; uses the existing ST.pet/localStorage/Firebase selection.
  * Does not modify TM elapsed time, logging, rewards, or cloud synchronization.
  */
@@ -122,9 +122,9 @@
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)render();});
   window.addEventListener('focus',render);
   window.addEventListener('pageshow',render);
-  // Handle selection coming from other tabs using the already existing 'songhyeon.pet' key.
+  // Handle selection coming from other tabs using the already existing 'cheongdo.pet' key.
   window.addEventListener('storage',event=>{
-    if(event.key==='songhyeon.pet'&&typeof LS!=='undefined'&&typeof ST!=='undefined'){
+    if(event.key==='cheongdo.pet'&&typeof LS!=='undefined'&&typeof ST!=='undefined'){
       const pet=LS.get('pet','none');
       if(pet!==ST.pet&&typeof setPet==='function')setPet(pet,true);
       previousKey='';render();
