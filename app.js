@@ -160,7 +160,7 @@ function standUp(force){if(ST.sitting<0)return;if(!force&&TM.run){toast('타이�
 /* A focus session is based on wall-clock timestamps, never elapsed intervals.
    Existing UI fields (.mode/.run/.acc/.done) are kept for compatibility. */
 const FOCUS_STATE_KEY='focusSessionV2',FOCUS_PENDING_KEY='focusPendingLogsV2';
-const FOCUS_DEFAULT={mode:0,targetDuration:0,run:false,startTime:0,start:0,acc:0,done:false,recorded:false,sessionId:'',sp:'',seat:-1,book:'',completedAt:0,updatedAt:0,state:'cleared'};
+const FOCUS_DEFAULT={mode:0,targetDuration:0,run:false,startTime:0,start:0,acc:0,done:false,recorded:false,sessionId:'',sp:'',seat:-1,book:'',completedAt:0,updatedAt:0,lastAct:0,state:'cleared'};
 function normalizeFocusState(input){
   const v=Object.assign({},FOCUS_DEFAULT);
   if(!input||typeof input!=='object')return v;
@@ -181,6 +181,7 @@ function normalizeFocusState(input){
   v.seat=Number.isInteger(+input.seat)?+input.seat:-1;
   v.book=typeof input.book==='string'?input.book.slice(0,60):'';
   v.completedAt=Number.isFinite(+input.completedAt)?Math.max(0,+input.completedAt):0;
+  v.lastAct=Number.isFinite(+input.lastAct)?Math.max(0,+input.lastAct):0;
   if(v.done){v.run=false;v.startTime=0;v.start=0;v.acc=v.targetDuration||v.acc;}
   if(v.run&&!v.startTime){v.run=false;} // malformed old data must not count from epoch
   return v;
@@ -191,7 +192,7 @@ function focusSnapshot(){return {
   state:'active',mode:TM.mode,targetDuration:TM.mode*60000,run:TM.run,
   startTime:TM.startTime,acc:TM.acc,done:TM.done,recorded:TM.recorded,
   sessionId:TM.sessionId,sp:TM.sp,seat:TM.seat,book:TM.book,
-  completedAt:TM.completedAt,updatedAt:TM.updatedAt};}
+  completedAt:TM.completedAt,updatedAt:TM.updatedAt,lastAct:TM.lastAct||0};}
 function focusPersist(cleared){
   TM.updatedAt=Math.max(Date.now(),(TM.updatedAt||0)+1);
   const s=cleared?{state:'cleared',sessionId:TM.sessionId||'',updatedAt:TM.updatedAt}:focusSnapshot();
@@ -269,8 +270,8 @@ function focusLoadCloud(remote){
     if(local&&local.updatedAt)focusCloudDirty=true;
   }else if((+remote.updatedAt||0)>(+local.updatedAt||0)){
     Object.assign(TM,normalizeFocusState(remote));LS.set(FOCUS_STATE_KEY,remote);
-    focusRestoreScene();finishFocusIfDue(true);
-    if(ST.sitting>=0)renderTimer();
+    focusRestoreScene();finishFocusIfDue(true);idleCheck();
+    if(ST.sitting>=0&&TM.sessionId)renderTimer();
   }else if((+local.updatedAt||0)>(+remote.updatedAt||0)){focusCloudDirty=true;}
   void focusCloudSync();void focusFlushLogs();
 }
@@ -288,6 +289,7 @@ function focusRestoreScene(){
 }
 function focusOnReturn(){
   const completed=finishFocusIfDue(false);
+  if(!completed&&idleCheck())return;
   if(!completed&&TM.sessionId&&ST.sitting>=0)renderTimer();
   void focusFlushLogs();void focusCloudSync();
   if(completed||TM.run)pushPresence(true);
@@ -300,6 +302,31 @@ window.addEventListener('storage',e=>{if(e.key&&e.key.endsWith('.'+FOCUS_STATE_K
     Object.assign(TM,normalizeFocusState(remote));focusRestoreScene();finishFocusIfDue(true);
   }
 }});
+/* 화면을 켜 둔 채 잊어버렸을 때: 3시간 동안 아무 조작이 없으면 공부 시간을 자동으로 마쳐요.
+   기록은 '마지막으로 화면을 만진 때'까지만 들어가요. 끝나기 10분 전에 "아직 공부 중인가요?"를 물어봐요. */
+const IDLE_MS=3*3600000,IDLE_WARN=IDLE_MS-10*60000;let idleReady=false,actSaved=0,idleWarned='';
+const idleBox=document.createElement('div');idleBox.id='idleWarn';idleBox.innerHTML='<b>⏰ 아직 공부 중인가요?</b><span>10분 동안 화면을 만지지 않으면 공부 시간이 자동으로 끝나요</span><button type="button" class="primary">네, 공부 중이에요!</button>';document.body.appendChild(idleBox);
+(function(){const st=document.createElement('style');st.textContent='#idleWarn{position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top));transform:translateX(-50%);z-index:60;display:none;flex-direction:column;gap:6px;align-items:center;text-align:center;background:#fff8ec;border:2px solid #e8a04a;border-radius:16px;padding:12px 16px;box-shadow:0 8px 24px rgba(80,40,0,.2);width:min(340px,90vw);font-size:13px;color:#5a3a10}#idleWarn.show{display:flex}#idleWarn b{font-size:16px}#idleWarn button{margin:2px 0 0;width:auto;padding:9px 16px}';document.head.appendChild(st);})();
+idleBox.querySelector('button').addEventListener('click',()=>{markAct(true);toast('좋아요, 계속 응원할게요! 📖');});
+function lastActOf(t){return Math.max(+t.lastAct||0,+t.startTime||0);}
+function markAct(force){if(!idleReady||!TM.sessionId||!TM.run)return;const n=Date.now();if(!force&&n-(TM.lastAct||0)<15000)return;TM.lastAct=n;idleBox.classList.remove('show');idleWarned='';
+  if(force||n-actSaved>10*60000){actSaved=n;focusPersist(false);}else LS.set(FOCUS_STATE_KEY,focusSnapshot());}
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>markAct(false),{capture:true,passive:true}));
+function idleCheck(){
+  if(!TM.sessionId||!TM.run||TM.done){idleBox.classList.remove('show');return false;}
+  const la=lastActOf(TM),now=Date.now(),idle=now-la;
+  if(TM.targetDuration){const end=TM.startTime+(TM.targetDuration-TM.acc);if(end<=la+IDLE_MS){idleBox.classList.remove('show');return false;}}
+  if(idle>=IDLE_MS){
+    TM.acc=Math.max(0,TM.acc+(la-TM.startTime));TM.run=false;TM.startTime=TM.start=0;TM.completedAt=la;
+    const min=Math.floor(TM.acc/60000);let rec=false;if(TM.acc>=60000)rec=focusRecordOnce();
+    focusResetSession();if(ST.sitting>=0)standUp(true);try{pushPresence(true);}catch(e){}idleBox.classList.remove('show');
+    const msg='⏰ 3시간 동안 화면을 만지지 않아서 공부 시간을 자동으로 마쳤어요'+(rec?`<small>마지막으로 화면을 만진 때까지 ${min}분만 기록했어요</small>`:'<small>1분이 안 돼서 기록하지 않았어요</small>');
+    if(document.hidden)LS.set('idleEndMsg',msg);else toast(msg);return true;}
+  if(idle>=IDLE_WARN&&!document.hidden){if(!idleBox.classList.contains('show')){idleBox.classList.add('show');if(idleWarned!==TM.sessionId){idleWarned=TM.sessionId;try{chime();}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}}}
+  else idleBox.classList.remove('show');
+  return false;}
+setTimeout(()=>{idleCheck();idleReady=true;},0);setInterval(idleCheck,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const m=LS.get('idleEndMsg','');if(m){LS.set('idleEndMsg','');setTimeout(()=>toast(m),600);}}});
 /* 오늘 집중 시간 (캐릭터 이름표) */
 let TODAY_MIN={},todayAt=0;
 function calcToday(){const t0=new Date();t0.setHours(0,0,0,0);const o={};(DATA.logs||[]).forEach(l=>{if(l.ts>=t0.getTime()&&l.by)o[l.by]=(o[l.by]||0)+(+l.sec||0);});Object.keys(o).forEach(k=>o[k]=Math.round(o[k]/60));TODAY_MIN=o;todayAt=Date.now();}
@@ -319,7 +346,7 @@ $('#tmGo').addEventListener('click',()=>{
   else{
     if(!TM.sessionId){TM.sessionId='focus-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9);
       TM.state='active';TM.sp=ST.space;TM.seat=ST.sitting;TM.acc=0;TM.recorded=false;TM.completedAt=0;}
-    TM.startTime=TM.start=Date.now();TM.run=true;TM.targetDuration=TM.mode*60000;
+    TM.startTime=TM.start=Date.now();TM.lastAct=TM.startTime;TM.run=true;TM.targetDuration=TM.mode*60000;
     TM.book=($('#tmBook').value||'').trim().slice(0,60);
     TMMINI=true;initAudio();
   }
@@ -906,7 +933,7 @@ window.addEventListener('pagehide',()=>{void focusPlanWrite();});
 /* 나간 친구도 공부 자리에 그대로 보이게 */
 function syncAwayGhosts(){if(!DB||MODE!=='shared')return;const now=Date.now();const online=new Set((PEERS||[]).map(p=>p.by));const want={};
   Object.entries(MEMBERS||{}).forEach(([id,m])=>{if(!m||id===MYID||online.has(id))return;if(ST.nick&&m.nick===ST.nick)return;const f=m.focusTimer;if(!f||f.state!=='active'||!f.run||!f.startTime||f.done)return;
-    const el=(+f.acc||0)+(now-(+f.startTime));const tgt=+f.targetDuration||0;if(tgt&&el>tgt+5*60000)return;if(!tgt&&el>6*3600000)return;if(now-(+f.updatedAt||0)>14*3600000)return;
+    const el=(+f.acc||0)+(now-(+f.startTime));const tgt=+f.targetDuration||0;if(tgt&&el>tgt+5*60000)return;if(!tgt&&el>6*3600000)return;if(now-(+f.updatedAt||0)>14*3600000)return;if(now-Math.max(+f.lastAct||0,+f.startTime||0)>IDLE_MS)return;
     if(!f.sp||!ROOMS[f.sp])return;const seat=Number.isInteger(+f.seat)?+f.seat:-1;
     want['away:'+id]={peer:'away:'+id,by:id,presence:{sp:f.sp,x:0,z:0,ry:0,av:m.av||'girl',st:seat,rd:(+f.startTime)-(+f.acc||0),bk:String(f.book||'').slice(0,24),pt:m.pet||'none',lk:typeof m.look==='string'?m.look:'',nk:String(m.nick||'').slice(0,12),fx:'base',em:'',cl:'',cc:0,bk2:0}};});
   Object.keys(REMOTES).forEach(k=>{if(k.startsWith('away:')&&!want[k])dropRemote(k);});

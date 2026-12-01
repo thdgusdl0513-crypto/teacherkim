@@ -41,7 +41,7 @@ function teacherGroups(){const rows=classStats().filter(r=>!r.me);const G={};
     const st=Math.max(0,Object.keys(days).length-W.length),sd=Object.values(per).filter(v=>v>=3600).length;
     const sum=f=>L.reduce((a,r)=>a+f(r),0);
     return {key:(L[0].nick||'').trim(),nick:L[0].nick,ids,n:L.length,today:!!days[tk],memo:(days[tk]&&days[tk].m)||'',
-      mDays:Object.keys(days).filter(k=>k.startsWith(tk.slice(0,8))).length,wMin:sum(r=>r.wMin),mMin:sum(r=>r.mMin),tMin:sum(r=>r.tMin),aMin:sum(r=>r.aMin),per,live:(()=>{let m=0;try{Object.values(REMOTES).forEach(r=>{if(r&&r.pr&&S.has(r.by)&&r.pr.rd>0)m=Math.max(m,Math.round((Date.now()-r.pr.rd)/60000));});ids.forEach(id=>{const f=MEMBERS[id]&&MEMBERS[id].focusTimer;if(f&&f.state==='active'&&f.run&&f.startTime&&!f.done){const el=(+f.acc||0)+Date.now()-f.startTime;if(!f.targetDuration||el<=f.targetDuration+300000)m=Math.max(m,Math.round(el/60000));}});}catch(e){}return m;})(),books:sum(r=>r.books),last:Math.max(0,...L.map(r=>r.last)),
+      mDays:Object.keys(days).filter(k=>k.startsWith(tk.slice(0,8))).length,wMin:sum(r=>r.wMin),mMin:sum(r=>r.mMin),tMin:sum(r=>r.tMin),aMin:sum(r=>r.aMin),per,live:(()=>{let m=0;try{Object.values(REMOTES).forEach(r=>{if(r&&r.pr&&S.has(r.by)&&r.pr.rd>0)m=Math.max(m,Math.round((Date.now()-r.pr.rd)/60000));});ids.forEach(id=>{const f=MEMBERS[id]&&MEMBERS[id].focusTimer;if(f&&f.state==='active'&&f.run&&f.startTime&&!f.done&&Date.now()-Math.max(+f.lastAct||0,+f.startTime)<3*3600000){const el=(+f.acc||0)+Date.now()-f.startTime;if(!f.targetDuration||el<=f.targetDuration+300000)m=Math.max(m,Math.round(el/60000));}});}catch(e){}return m;})(),books:sum(r=>r.books),last:Math.max(0,...L.map(r=>r.last)),
       W,snack:snackCalc(per,W,snackGiven(ids))};});}
 function renderTeacher(keepForm){const el=$('#tBody');if(!el)return;if(!ADMIN_ON){el.innerHTML='<div class="empty">선생님 암호로 들어오면 볼 수 있어요.</div>';return;}
   const hid=LS.get('tHidden',{});let all=teacherGroups();const vis=all.filter(g=>!hid[g.key]);
@@ -254,66 +254,3 @@ window.ensureAdmin=ensureAdmin;
 /* 선생님 모드로 들어오면 서버 인증부터 확인 */
 (function(){let done=false;const t0=Date.now();const iv=setInterval(async()=>{if(done)return clearInterval(iv);if(!window.__entered||document.getElementById('intro'))return;if(Date.now()-t0>90000){done=true;return;}
   if(typeof ADMIN_ON==='undefined'||!ADMIN_ON||!DB||MODE!=='shared'||!window.__cloudAdmin)return;if(Date.now()-t0<5000)return;done=true;const ok=await adminOk();if(ok===false)ensureAdmin('선생님 관리');},1000);})();
-
-/* ---------- 🌱 진로 희망 조사 (같은 Apps Script의 '진로' 칸에 저장) ---------- */
-const CAR = { busy: false, plan: '', field: '', sent: false };
-const CAR_PLAN = ['진학', '취업', '진학·취업 고민 중', '미정'];
-const CAR_FIELD = ['사무·회계·금융', '컴퓨터·IT', '공학·기계·전기', '보건·의료', '교육',
-  '예술·디자인', '조리·제과', '미용·뷰티', '서비스·관광', '기타'];
-function renderCareer() {
-  const el = $('#carBody'); if (!el) return;
-  if (!rsvApi()) { el.innerHTML = '<div class="empty" style="padding:26px 6px">🙂 선생님이 아직 열지 않았어요</div>'; return; }
-  const keep = {}; ['carNo', 'carName', 'carJob', 'carUniv', 'carWhy', 'carAct', 'carEtc'].forEach(id => { const i = document.getElementById(id); if (i) keep[id] = i.value; });
-  const m = csMe();
-  el.innerHTML = `<div class="csIntro">선생님이 생활기록부를 쓸 때 참고해요 🌱<br><small>아는 만큼만 적어도 괜찮고, 아직 못 정했어도 괜찮아요. 다시 내면 새 내용으로 바뀌어요.</small></div>
-  <div class="cStep">① 나는 누구?</div>
-  <div class="cRow2"><input id="carNo" inputmode="numeric" maxlength="4" placeholder="학번 (예: 1701)" value="${esc(keep.carNo ?? m.no)}"><input id="carName" maxlength="10" placeholder="이름" value="${esc(keep.carName ?? m.name)}"></div>
-  <div class="cStep">② 졸업한 뒤에는?</div>
-  <div class="cChips">${CAR_PLAN.map(t => `<button data-carplan="${esc(t)}" class="${CAR.plan === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
-  <div class="cStep">③ 관심 있는 분야<small>하나만 골라요</small></div>
-  <div class="cChips">${CAR_FIELD.map(t => `<button data-carfield="${esc(t)}" class="${CAR.field === t ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>
-  ${CAR.field === '기타' ? `<input id="carEtc" maxlength="40" placeholder="어떤 분야인지 적어 주세요" style="margin-top:6px" value="${esc(keep.carEtc || '')}">` : ''}
-  <div class="cStep">④ 하고 싶은 일<small>모르면 비워도 돼요</small></div>
-  <input id="carJob" maxlength="60" placeholder="예: 간호사, 회계 사무원, 요리사" value="${esc(keep.carJob || '')}">
-  <input id="carUniv" maxlength="80" placeholder="가고 싶은 학교·학과 (선택)" style="margin-top:6px" value="${esc(keep.carUniv || '')}">
-  <div class="cStep">⑤ 왜 그 일을 하고 싶나요?<small>선택</small></div>
-  <textarea id="carWhy" rows="2" maxlength="300" placeholder="예: 사람을 돕는 일이 좋아서요">${esc(keep.carWhy || '')}</textarea>
-  <div class="cStep">⑥ 학교에서 해 보고 싶은 활동<small>선택</small></div>
-  <textarea id="carAct" rows="2" maxlength="300" placeholder="예: 봉사활동, 자격증 따기, 동아리 발표">${esc(keep.carAct || '')}</textarea>
-  <button class="primary cGo" id="carGo" ${CAR.busy ? 'disabled' : ''}>${CAR.busy ? '보내는 중…' : '🌱 제출하기'}</button>
-  <div class="cMsg" id="carMsg">${CAR.sent ? '🍀 잘 받았어요! 고마워요.' : ''}</div>`;
-}
-async function carSubmit() {
-  const v = id => (($('#' + id) || {}).value || '').trim();
-  const say = t => { const e = $('#carMsg'); if (e) e.textContent = t; };
-  const no = v('carNo'), name = v('carName');
-  if (!/^\d{4}$/.test(no)) return say('① 학번은 숫자 4자리로 써 주세요 (예: 1701)');
-  if (!name) return say('① 이름을 써 주세요');
-  if (!CAR.plan) return say('② 졸업한 뒤에 무엇을 할지 골라 주세요');
-  let field = CAR.field === '기타' ? (v('carEtc') || '기타') : CAR.field;
-  CAR.busy = true; renderCareer();
-  try {
-    const m = csMe(); LS.set('csMe', { no, name, pin: m.pin || '', email: m.email || '' });
-    const j = await rsvCall({ action: 'career', no, name, plan: CAR.plan, field,
-      job: v('carJob'), univ: v('carUniv'), why: v('carWhy'), act: v('carAct') });
-    CAR.busy = false; CAR.sent = true; renderCareer();
-    if (j && j.again) say('🍀 전에 낸 내용을 새로 바꿨어요!');
-    try { toast(j && j.again ? '🌱 진로 희망을 새로 바꿨어요!' : '🌱 진로 희망을 보냈어요!<small>선생님이 생활기록부 쓸 때 참고하실 거예요</small>'); } catch (e2) {}
-  } catch (e) { CAR.busy = false; renderCareer(); say(e.message); }
-}
-(function () {
-  const tabs = $('#csTabs'); if (!tabs) return;
-  tabs.addEventListener('click', e => {
-    const b = e.target.closest('[data-cstab]'); if (!b) return;
-    const car = b.dataset.cstab === 'car';
-    tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    $('#csBody').hidden = car; $('#carBody').hidden = !car;
-    if (car) renderCareer();
-  });
-  const box = $('#carBody');
-  if (box) box.addEventListener('click', e => {
-    const p = e.target.closest('[data-carplan]'); if (p) { CAR.plan = p.dataset.carplan; renderCareer(); return; }
-    const f = e.target.closest('[data-carfield]'); if (f) { CAR.field = CAR.field === f.dataset.carfield ? '' : f.dataset.carfield; renderCareer(); return; }
-    if (e.target.closest('#carGo')) carSubmit();
-  });
-})();

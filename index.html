@@ -240,13 +240,6 @@ body.seated #hint,body.seated #action{display:none!important}
 #intro:has(#stepNick:not([hidden])) .ichips{display:none}
 #shop .sheet,#shop button,#shop b,#shop small,#shop .sh span{font-family:'Orbit',sans-serif!important;letter-spacing:-.01em}.snk b{font-size:14.5px;font-weight:400}.shopCoin b{font-weight:400}
 #intro .card.paper{color:#3a2a1e}#intro .card.paper h3,#intro .card.paper label,#intro .card.paper .msg{color:#3a2a1e}
-#csTabs{display:flex;gap:8px;margin:2px 0 10px}#csTabs button{flex:1;font:inherit;font-size:15px;font-weight:700;padding:10px 6px;border-radius:14px;border:1px solid #e2cfb4;background:#fffaf2;color:var(--ink2);cursor:pointer}#csTabs button.on{background:#7a4424;border-color:#7a4424;color:#fff}
-#carBody{font-size:14px}#carBody .cStep{font-weight:700;font-size:15px;margin:14px 0 6px;color:#7a4424}#carBody .cStep small{font-weight:400;color:var(--ink2);margin-left:6px;font-size:12px}
-#carBody input,#carBody textarea,#carBody select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid #e2cfb4;background:#fff}
-#carBody .cRow2{display:grid;grid-template-columns:1fr 1.2fr;gap:6px}
-#carBody .cChips{display:flex;flex-wrap:wrap;gap:6px}#carBody .cChips button{font:inherit;font-size:14px;border:1px solid #e2cfb4;background:#fffaf2;border-radius:999px;padding:7px 12px;cursor:pointer}#carBody .cChips button.on{background:#7a4424;border-color:#7a4424;color:#fff}
-#carBody .cGo{width:100%;margin-top:14px;font-size:17px;padding:13px}#carBody .cMsg{margin-top:8px;font-size:13px;color:#a2541f;text-align:center;min-height:18px}
-#carBody .csIntro{font-size:14px;line-height:1.55;margin:4px 0 10px;color:var(--ink2)}
 #csBody .csIntro{font-size:14px;line-height:1.55;margin:4px 0 10px;color:var(--ink2)}#csFrame{width:100%;height:min(70vh,640px);border:0;border-radius:14px;background:#fff;display:block}
 #csBody .csSteps{display:flex;gap:6px;margin:0 0 10px}#csBody .csSteps span{flex:1;text-align:center;font-size:12px;background:rgba(255,255,255,.6);border-radius:10px;padding:6px 2px;line-height:1.35}#csBody .csSteps b{display:block;font-size:18px}
 #csBody .csOut{display:block;width:100%;margin-top:10px}
@@ -403,9 +396,7 @@ body.seated #hint,body.seated #action{display:none!important}
 
 <div id="counsel" class="modal"><div class="sheet paper"><div class="grip"></div>
   <div class="sh"><button class="back" data-back>‹ 설정</button><span>💬 선생님과 상담하기</span><button class="x" data-close>×</button></div>
-  <div id="csTabs"><button data-cstab="rsv" class="on">📅 상담 신청</button><button data-cstab="car">🌱 진로 희망</button></div>
   <div id="csBody"></div>
-  <div id="carBody" hidden></div>
 </div></div>
 <div id="teacher" class="modal"><div class="sheet paper"><div class="grip"></div>
   <div class="sh"><button class="back" data-back>‹ 설정</button><span>🧑‍🏫 선생님 화면</span><button class="x" data-close>×</button></div>
@@ -623,7 +614,7 @@ body.seated #hint,body.seated #action{display:none!important}
 <script>
 (async function(){
   try{await Promise.race([Promise.all([document.fonts.load('800 80px "Nanum Myeongjo"','雲書學堂閣基礎魔法靈藥溫和寮體力勅令符天地玄黃第一講藥草園天下大將軍地女'),document.fonts.load('30px "Gowun Batang"','가나다 마법')]),new Promise(r=>setTimeout(r,2500))]);}catch(e){}
-  try{const MISS=[];const CORE=['words.js','core.js','avatars.js','wardrobe.js','emotes.js','pets.js','spaces.js','app.js'];for(const s of ['words.js','core.js','avatars.js','wardrobe.js','emotes.js','pets.js','spaces.js','sound.js','prologue.js','app.js','focus-companions.js','profile.js','focus-alarm.js','letters.js','ladder.js','yearticket.js','charm.js','snow.js','planner.js','class.js','quotes.js','campus.js']){await new Promise((res,rej)=>{const el=document.createElement('script');el.src=s+'?v=20261201-seorim';el.onload=res;el.onerror=()=>{if(CORE.includes(s))rej(new Error(s+' 불러오기 실패'));else{MISS.push(s);res();}};document.body.appendChild(el);});}
+  try{const MISS=[];const CORE=['words.js','core.js','avatars.js','wardrobe.js','emotes.js','pets.js','spaces.js','app.js'];for(const s of ['words.js','core.js','avatars.js','wardrobe.js','emotes.js','pets.js','spaces.js','sound.js','prologue.js','app.js','focus-companions.js','profile.js','focus-alarm.js','letters.js','ladder.js','yearticket.js','charm.js','snow.js','planner.js','class.js','quotes.js','campus.js']){await new Promise((res,rej)=>{const el=document.createElement('script');el.src=s+'?v=20261201-idle';el.onload=res;el.onerror=()=>{if(CORE.includes(s))rej(new Error(s+' 불러오기 실패'));else{MISS.push(s);res();}};document.body.appendChild(el);});}
   if(MISS.length){window.__missing=MISS;const b=document.createElement('div');b.id='missBar';b.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9999;background:#fbe3da;color:#9a3a20;border:2px solid #d0603a;border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.5;max-width:92vw;box-shadow:0 6px 18px rgba(0,0,0,.2);text-align:center';b.innerHTML='⚠️ 이 파일을 찾지 못했어요: <b>'+MISS.join(', ')+'</b><br><small>GitHub의 이 학당 폴더에 위 파일을 올려 주세요. 그 기능은 지금 동작하지 않아요.</small> <button style="font:inherit;border:0;border-radius:8px;padding:2px 8px;margin-left:6px" onclick="this.parentNode.remove()">닫기</button>';document.body.appendChild(b);}}
   catch(e){document.getElementById('loadTxt').textContent='학당을 열지 못했어요: '+e.message;}
 })();
