@@ -240,6 +240,13 @@ body.seated #hint,body.seated #action{display:none!important}
 #intro:has(#stepNick:not([hidden])) .ichips{display:none}
 #shop .sheet,#shop button,#shop b,#shop small,#shop .sh span{font-family:'Orbit',sans-serif!important;letter-spacing:-.01em}.snk b{font-size:14.5px;font-weight:400}.shopCoin b{font-weight:400}
 #intro .card.paper{color:#3a2a1e}#intro .card.paper h3,#intro .card.paper label,#intro .card.paper .msg{color:#3a2a1e}
+#csTabs{display:flex;gap:8px;margin:2px 0 10px}#csTabs button{flex:1;font:inherit;font-size:15px;font-weight:700;padding:10px 6px;border-radius:14px;border:1px solid #e2cfb4;background:#fffaf2;color:var(--ink2);cursor:pointer}#csTabs button.on{background:#7a4424;border-color:#7a4424;color:#fff}
+#carBody{font-size:14px}#carBody .cStep{font-weight:700;font-size:15px;margin:14px 0 6px;color:#7a4424}#carBody .cStep small{font-weight:400;color:var(--ink2);margin-left:6px;font-size:12px}
+#carBody input,#carBody textarea,#carBody select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid #e2cfb4;background:#fff}
+#carBody .cRow2{display:grid;grid-template-columns:1fr 1.2fr;gap:6px}
+#carBody .cChips{display:flex;flex-wrap:wrap;gap:6px}#carBody .cChips button{font:inherit;font-size:14px;border:1px solid #e2cfb4;background:#fffaf2;border-radius:999px;padding:7px 12px;cursor:pointer}#carBody .cChips button.on{background:#7a4424;border-color:#7a4424;color:#fff}
+#carBody .cGo{width:100%;margin-top:14px;font-size:17px;padding:13px}#carBody .cMsg{margin-top:8px;font-size:13px;color:#a2541f;text-align:center;min-height:18px}
+#carBody .csIntro{font-size:14px;line-height:1.55;margin:4px 0 10px;color:var(--ink2)}
 #csBody .csIntro{font-size:14px;line-height:1.55;margin:4px 0 10px;color:var(--ink2)}#csFrame{width:100%;height:min(70vh,640px);border:0;border-radius:14px;background:#fff;display:block}
 #csBody .csSteps{display:flex;gap:6px;margin:0 0 10px}#csBody .csSteps span{flex:1;text-align:center;font-size:12px;background:rgba(255,255,255,.6);border-radius:10px;padding:6px 2px;line-height:1.35}#csBody .csSteps b{display:block;font-size:18px}
 #csBody .csOut{display:block;width:100%;margin-top:10px}
@@ -396,7 +403,9 @@ body.seated #hint,body.seated #action{display:none!important}
 
 <div id="counsel" class="modal"><div class="sheet paper"><div class="grip"></div>
   <div class="sh"><button class="back" data-back>‹ 설정</button><span>💬 선생님과 상담하기</span><button class="x" data-close>×</button></div>
+  <div id="csTabs"><button data-cstab="rsv" class="on">📅 상담 신청</button><button data-cstab="car">🌱 진로 희망</button></div>
   <div id="csBody"></div>
+  <div id="carBody" hidden></div>
 </div></div>
 <div id="teacher" class="modal"><div class="sheet paper"><div class="grip"></div>
   <div class="sh"><button class="back" data-back>‹ 설정</button><span>🧑‍🏫 선생님 화면</span><button class="x" data-close>×</button></div>
