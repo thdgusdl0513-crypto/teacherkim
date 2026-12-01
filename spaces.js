@@ -1,4 +1,4 @@
-/* 송현학당 · spaces & seasons */
+/* 서림학당 · spaces & seasons */
 const MONTHS={1:['snow','한겨울 눈','❄️'],2:['snow','겨울 끝자락','❄️'],3:['spring','이른 봄','🌱'],4:['spring','벚꽃','🌸'],5:['birthday','생일 축하의 달','🎂'],6:['summer','화창한 초여름','☀️'],7:['rain','장마','☔'],8:['summer','한여름 햇살','🌻'],9:['autumn','초가을','🍂'],10:['halloween','할로윈','🎃'],11:['autumn','단풍','🍁'],12:['xmas','크리스마스','🎄']};
 let SEASON=null;
 function makeSeason(month,tod){const [key,name,ico]=MONTHS[month];const S={month,key,name,ico,tod};

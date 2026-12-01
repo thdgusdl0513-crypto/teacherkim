@@ -1,6 +1,6 @@
 {
- "name": "송현학당",
- "short_name": "송현학당",
+ "name": "서림학당",
+ "short_name": "서림학당",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

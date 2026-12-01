@@ -1,4 +1,4 @@
-/* 📝 오늘의 계획표 (송현학당) · 매일 계획 쓰고 체크하기 · 선생님은 모아 보기 */
+/* 📝 오늘의 계획표 (서림학당) · 매일 계획 쓰고 체크하기 · 선생님은 모아 보기 */
 (function(){
 const $q=s=>document.querySelector(s),$$q=s=>[...document.querySelectorAll(s)];
 const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;

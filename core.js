@@ -1,4 +1,4 @@
-/* 송현학당 · core: renderer, textures, helpers, avatars */
+/* 서림학당 · core: renderer, textures, helpers, avatars */
 const LS={get(k,d){try{const v=localStorage.getItem('songhyeon.'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem('songhyeon.'+k,JSON.stringify(v));}catch(e){}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PI=Math.PI, $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];

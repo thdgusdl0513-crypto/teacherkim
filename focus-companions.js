@@ -1,4 +1,4 @@
-/* 송현학당: supplied 6 companion PNGs + state-driven CSS motion.
+/* 서림학당: supplied 6 companion PNGs + state-driven CSS motion.
  * Independent from main AVATARS; uses the existing ST.pet/localStorage/Firebase selection.
  * Does not modify TM elapsed time, logging, rewards, or cloud synchronization.
  */

@@ -1,4 +1,4 @@
-/* 송현학당 · app: state, data, room, UI, loop */
+/* 서림학당 · app: state, data, room, UI, loop */
 const STUDY=['basics','potion','herbs','training','library'];
 /* 보여 주는 캐릭터 목록만 제한하고, 기존 AVMAP/ID와 저장 포맷은 유지합니다. */
 /* 캐릭터는 예전(원래) 목록 그대로: 하나씩 따로 고르기 */
@@ -375,7 +375,7 @@ function unfadeAll(){FADED.forEach((orig,o)=>{try{o.material.dispose();}catch(e)
 function fadeOcc(p){const now=performance.now();if(now-occAt<140||!SP)return;occAt=now;occFrom.set(p.x,p.y+(me.h||2)*.55,p.z);occDir.subVectors(camera.position,occFrom);const dist=occDir.length();if(dist<.3)return;occDir.normalize();occRay.set(occFrom,occDir);occRay.far=dist;occRay.camera=camera;const keep=new Set();occRay.intersectObject(SP.G,true).forEach(h=>{const o=h.object;if(!o.isMesh||!o.visible||(o.userData&&o.userData.walk)||!o.material||Array.isArray(o.material))return;keep.add(o);if(!FADED.has(o)){FADED.set(o,o.material);const m=o.material.clone();m.transparent=true;m.opacity=.18;m.depthWrite=false;o.material=m;}});FADED.forEach((orig,o)=>{if(!keep.has(o)){try{o.material.dispose();}catch(e){}o.material=orig;FADED.delete(o);}});}
 
 /* ---------- zone & guide ---------- */
-function updateZone(){const info=ST.space==='campus'?{en:'THE COURTYARD · SONGHYEON',title:SEASON.key==='xmas'?'눈 내리는 마당,<br>트리 아래 모여요.':SEASON.key==='halloween'?'호박등 켜진 밤,<br>학당 마당으로.':SEASON.key==='birthday'?'생일 축하의 달,<br>케이크 앞에서.':SEASON.blossom?'벚꽃 흩날리는<br>학당 마당.':SEASON.key==='autumn'?'단풍 물든<br>학당 마당.':SEASON.rain?'장맛비 내리는<br>학당 마당.':SEASON.snow?'눈 쌓인<br>학당 마당.':'햇살 머무는<br>학당 마당.',loc:'청도학당 · 강의동, 도서관, 기숙사'}:{en:ROOMS[ST.space].en,title:ROOMS[ST.space].title,loc:ROOMS[ST.space].name+' · '+ROOMS[ST.space].tag};
+function updateZone(){const info=ST.space==='campus'?{en:'THE COURTYARD · SEORIM',title:SEASON.key==='xmas'?'눈 내리는 마당,<br>트리 아래 모여요.':SEASON.key==='halloween'?'호박등 켜진 밤,<br>학당 마당으로.':SEASON.key==='birthday'?'생일 축하의 달,<br>케이크 앞에서.':SEASON.blossom?'벚꽃 흩날리는<br>학당 마당.':SEASON.key==='autumn'?'단풍 물든<br>학당 마당.':SEASON.rain?'장맛비 내리는<br>학당 마당.':SEASON.snow?'눈 쌓인<br>학당 마당.':'햇살 머무는<br>학당 마당.',loc:'청도학당 · 강의동, 도서관, 기숙사'}:{en:ROOMS[ST.space].en,title:ROOMS[ST.space].title,loc:ROOMS[ST.space].name+' · '+ROOMS[ST.space].tag};
   $('#zName').textContent=ST.space==='campus'?`학당 마당 · ${SEASON.ico} ${SEASON.month}월`+(SEASON.wx?` · ${WX_LABEL[SEASON.wx][0]} ${SEASON.temp}°`:''):ROOMS[ST.space].name;$('#zEn').textContent=info.en;$('#zTitle').innerHTML=info.title;const bt=$('#bigTitle');bt.classList.add('show');clearTimeout(updateZone.t);updateZone.t=setTimeout(()=>bt.classList.remove('show'),3600);$('#chatWrap').classList.toggle('show',CHAT_SP.includes(ST.space));renderChat();}
 function updateSeasonChip(){if(ST.space==='campus')$('#zName').textContent=`학당 마당 · ${SEASON.ico} ${SEASON.month}월`+(SEASON.wx?` · ${WX_LABEL[SEASON.wx][0]} ${SEASON.temp}°`:'');}
 const NAMEOF={library:'도서관',basics:'마법학 기초 강의동',potion:'마법약 강의동',herbs:'약초학 온실',training:'기초체력 수련장',dorm:'기숙사'};
@@ -580,7 +580,7 @@ function goNear(sp,x,z){const a=Math.random()*Math.PI*2;const at={x:x+Math.cos(a
 $('#callGo').addEventListener('click',()=>{$('#callPop').classList.remove('show');if(callFrom){goNear(callFrom.sp,callFrom.x,callFrom.z);const by=callFrom.by;setTimeout(()=>{doEmote('wave');},1100);toast(esc(nameOf(by))+'님 곁으로 왔어요');}});
 $('#callNo').addEventListener('click',()=>$('#callPop').classList.remove('show'));
 $('#frAll').addEventListener('click',()=>{sendCall('*');closeSheets();});
-$('#frShare').addEventListener('click',async()=>{const url=location.href.split('#')[0];const text='송현학당에 들어와! 같이 공부하자 📚';try{if(navigator.share){await navigator.share({title:'청도학당',text,url});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(text+'\n'+url);toast('링크를 복사했어요<small>카톡에 붙여 넣어 보내 주세요</small>');}catch(e){toast(esc(url));}});
+$('#frShare').addEventListener('click',async()=>{const url=location.href.split('#')[0];const text='서림학당에 들어와! 같이 공부하자 📚';try{if(navigator.share){await navigator.share({title:'청도학당',text,url});return;}}catch(e){if(e&&e.name==='AbortError')return;}try{await navigator.clipboard.writeText(text+'\n'+url);toast('링크를 복사했어요<small>카톡에 붙여 넣어 보내 주세요</small>');}catch(e){toast(esc(url));}});
 $('#frList').addEventListener('click',e=>{const k=e.target.closest('[data-kick]');if(k){const id=k.dataset.kick;if(kickArm!==id){kickArm=id;k.textContent='정말 내보내기';k.classList.add('armed');clearTimeout(kickT);kickT=setTimeout(()=>{kickArm=null;renderFriends();},3000);return;}kickArm=null;kickFriend(id,k.dataset.nk||'친구');return;}const c=e.target.closest('[data-call]');if(c){sendCall(c.dataset.call);return;}const g=e.target.closest('[data-go]');if(g){const r=REMOTES[g.dataset.go];if(r&&r.pr){goNear(r.pr.sp,+r.pr.x||0,+r.pr.z||0);toast(esc(nameOf(r.by,r.pr.nk))+'님을 찾아왔어요');}}});
 $('#chip').addEventListener('click',e=>{if(e.target.closest('#plTk'))return;openSheet('friends');});
 function doEmote(k){MY_EM=k+':'+Date.now();playEmote(me,k);showFace((EM_DUR[k]||2)*1000+400);pushPresence(true);}
@@ -831,14 +831,14 @@ $('#banList')&&$('#banList').addEventListener('click',async e=>{const b=e.target
 let shotBlob=null,shotUrl='';
 async function takeShot(){closeSheets();$('#facePop').classList.remove('show');await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   try{renderer.render(scene,camera);const src=renderer.domElement;const W=src.width,H=src.height;const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(src,0,0);
-    const s=Math.max(1,W/700);const d=new Date();const txt=`송현학당 · ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;g.font=`600 ${Math.round(15*s)}px 'Gowun Dodum',sans-serif`;const tw=g.measureText(txt).width;
+    const s=Math.max(1,W/700);const d=new Date();const txt=`서림학당 · ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`;g.font=`600 ${Math.round(15*s)}px 'Gowun Dodum',sans-serif`;const tw=g.measureText(txt).width;
     const px=W-tw-26*s,py=H-22*s;g.fillStyle='rgba(251,243,226,.82)';g.beginPath();g.roundRect?g.roundRect(px-12*s,py-20*s,tw+24*s,30*s,15*s):g.rect(px-12*s,py-20*s,tw+24*s,30*s);g.fill();g.fillStyle='#5a3a22';g.fillText(txt,px,py);
     const fl=$('#flash');fl.classList.add('on');setTimeout(()=>fl.classList.remove('on'),60);try{if(typeof chime==='function')chime();}catch(e){}
     shotBlob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(shotUrl)URL.revokeObjectURL(shotUrl);shotUrl=URL.createObjectURL(shotBlob);$('#shotImg').src=shotUrl;setTimeout(()=>openSheet('shotBox'),250);
   }catch(e){toast('사진을 찍지 못했어요');}}
-const shotName=()=>{const d=new Date();return `송현학당_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.jpg`;};
+const shotName=()=>{const d=new Date();return `서림학당_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.jpg`;};
 $('#shotBtn').addEventListener('click',takeShot);$('#camShot').addEventListener('click',takeShot);
-$('#shotShare').addEventListener('click',async()=>{if(!shotBlob)return;const f=new File([shotBlob],shotName(),{type:'image/jpeg'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'송현학당'});return;}}catch(e){if(e&&e.name==='AbortError')return;}$('#shotDl').click();});
+$('#shotShare').addEventListener('click',async()=>{if(!shotBlob)return;const f=new File([shotBlob],shotName(),{type:'image/jpeg'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'서림학당'});return;}}catch(e){if(e&&e.name==='AbortError')return;}$('#shotDl').click();});
 $('#shotDl').addEventListener('click',()=>{if(!shotUrl)return;const a=document.createElement('a');a.href=shotUrl;a.download=shotName();document.body.appendChild(a);a.click();a.remove();});
 
 /* 🔍 화면 확대·축소 버튼 (앉아서 집중할 때도, 친구들과 사진 찍을 때도) */

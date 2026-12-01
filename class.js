@@ -1,4 +1,4 @@
-/* 송현학당 · 학급 기능: 선생님 화면(출석·공부 시간), 강의실 이름, 채팅 시간, 입장 시간 */
+/* 서림학당 · 학급 기능: 선생님 화면(출석·공부 시간), 강의실 이름, 채팅 시간, 입장 시간 */
 const CLS_DEF={rsv:'',boards:{},rooms:{},chat:'on',ch:[8,22],lock:'off',lk:[23,6]};
 let CLS=JSON.parse(JSON.stringify(CLS_DEF)),clsSub=false;
 const RKEYS=[['basics','강의실 1'],['potion','강의실 2'],['herbs','강의실 3'],['training','강의실 4'],['library','도서관'],['dorm','기숙사']];
@@ -8,7 +8,7 @@ function chatOpen(){if(ADMIN_ON)return true;if(CLS.chat==='off')return false;if(
 function isLocked(){if(ADMIN_ON||CLS.lock!=='on')return false;return inHours(+CLS.lk[0],+CLS.lk[1],new Date().getHours());}
 
 function applyRooms(){let changed=false;RKEYS.forEach(([k])=>{const v=(CLS.rooms||{})[k];const D=ROOM_DEF[k];if(!D)return;const nm=(typeof v==='string'&&v.trim())?v.trim().slice(0,14):D.name;
-    if(ROOMS[k].name!==nm){ROOMS[k].name=nm;changed=true;}const B=(CLS.boards||{})[k]||{};const custom=nm!==D.name;ROOMS[k].title=custom?(B[1]?esc(String(B[1]).slice(0,24)):esc(nm))+'<br>오늘도 함께 공부해요.':D.title;ROOMS[k].en=custom?'SONGHYEON · '+(k==='library'?'LIBRARY':k==='dorm'?'DORMITORY':'CLASSROOM'):D.en;if(SUBJ[k])SUBJ[k][0]=nm;const b=document.querySelector(`#mapList [data-go="${k}"] b`);if(b)b.textContent=nm;});
+    if(ROOMS[k].name!==nm){ROOMS[k].name=nm;changed=true;}const B=(CLS.boards||{})[k]||{};const custom=nm!==D.name;ROOMS[k].title=custom?(B[1]?esc(String(B[1]).slice(0,24)):esc(nm))+'<br>오늘도 함께 공부해요.':D.title;ROOMS[k].en=custom?'SEORIM · '+(k==='library'?'LIBRARY':k==='dorm'?'DORMITORY':'CLASSROOM'):D.en;if(SUBJ[k])SUBJ[k][0]=nm;const b=document.querySelector(`#mapList [data-go="${k}"] b`);if(b)b.textContent=nm;});
   if(changed&&typeof rebuildSeason==='function'&&SP)rebuildSeason();}
 function applyChat(){const i=$('#chatIn');if(!i)return;const open=chatOpen();i.disabled=!open;$('#chatSend').disabled=!open;
   i.placeholder=open?'반 친구들에게 한마디':CLS.chat==='off'?'선생님이 채팅을 잠시 닫았어요':`채팅은 ${hh(CLS.ch[0])}~${hh(CLS.ch[1])}에 열려요`;}
@@ -76,7 +76,7 @@ function fillTeacherForm(){const f=$('#tForm');f.dataset.ready='1';
 function tVis(){$('#tChH').hidden=$('#tChat').value!=='hours';$('#tLkH').hidden=$('#tLock').value!=='on';}
 function csvExport(){const R=classStats().filter(r=>!r.me);const head=['닉네임','오늘 출석','이번 달 출석일','누적 출석일','이번 주 공부(분)','이번 달 공부(분)','누적 공부(분)','독후감 수','마지막 활동'];
   const q=v=>`"${String(v).replace(/"/g,'""')}"`;const lines=[head.map(q).join(',')].concat(R.map(r=>[r.nick,r.today?'O':'',r.mDays,r.aDays,r.wMin,r.mMin,r.aMin,r.books,r.last?new Date(r.last).toLocaleString('ko-KR'):''].map(q).join(',')));
-  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`송현학당_${dkey(new Date())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);toast('표 파일을 내려받았어요<small>엑셀에서 열 수 있어요</small>');}
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`서림학당_${dkey(new Date())}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);toast('표 파일을 내려받았어요<small>엑셀에서 열 수 있어요</small>');}
 document.addEventListener('DOMContentLoaded',()=>{});
 (function bindTeacher(){const T=$('#teacher');if(!T)return;
   $('#tSortBar').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;tSort=b.dataset.s;$$('#tSortBar button').forEach(x=>x.classList.toggle('on',x===b));renderTeacher(true);});

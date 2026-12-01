@@ -8,7 +8,7 @@ const isDec=()=>NOW().getMonth()>=10;
 const DEF=[['올해의 노래',''],['올해의 책',''],['올해의 드라마·영화',''],['올해의 음식',''],['올해의 장소',''],['올해의 친구',''],['올해의 순간',''],['올해 잘한 일',''],['내년의 나에게','']];
 const OPTS=['올해의 노래','올해의 앨범','올해의 가수','올해의 책','올해의 웹툰','올해의 웹소설','올해의 드라마·영화','올해의 드라마','올해의 영화','올해의 유튜브','올해의 게임','올해의 음식','올해의 간식','올해의 장소','올해의 여행','올해의 친구','올해의 선생님','올해의 과목','올해의 순간','올해의 사진','올해의 소비','올해의 취미','올해의 말버릇','올해의 노력','올해 잘한 일','올해 아쉬운 일','올해의 나에게','내년의 나에게','내년 목표'];
 const T=(document.title||'').split(/[ ·]/)[0]||'학당';
-const AIR={'송현학당':['SONGHYEON','SHY'],'몽원학당':['MONGWON','MGW'],'청도학당':['CHEONGDO','CHD'],'운서학당':['UNSEO','USH']}[T]||['HAKDANG','HDG'];
+const AIR={'서림학당':['SEORIM','SRM'],'몽원학당':['MONGWON','MGW'],'청도학당':['CHEONGDO','CHD'],'운서학당':['UNSEO','USH']}[T]||['HAKDANG','HDG'];
 function load(){const v=LS.get('yearPicks',null);if(v&&v.y===YEAR()&&Array.isArray(v.items))return v;return {y:YEAR(),items:DEF.map(x=>x.slice())};}
 let P=load();
 function save(){LS.set('yearPicks',P);}
